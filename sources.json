@@ -13,5 +13,18 @@
         "assets/*.png"
       ]
     }
+  ],
+  "claudeBeta": [
+    {
+      "name": "sdd-workflow-beta",
+      "displayName": "SDD Workflow Beta",
+      "source": {
+        "source": "github",
+        "repo": "tarrgor/sdd-workflow-skills",
+        "ref": "issue/16-mdbase-knowledge-bridge"
+      },
+      "description": "Opt-in SDD Workflow preview: MDBase knowledge bridge.",
+      "defaultEnabled": false
+    }
   ]
 }

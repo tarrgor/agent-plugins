@@ -14,6 +14,8 @@ import subprocess
 import sys
 import tempfile
 
+from validate import is_remote_claude_beta
+
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ROOT / 'sources.json'
 MARKETPLACE = 'agent-plugins'
@@ -68,7 +70,7 @@ def vendor(entry: dict, out: Path) -> None:
         manifest.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
 
 
-def catalogs(plugins_dir: Path, names: list[str]) -> dict[str, dict]:
+def catalogs(plugins_dir: Path, names: list[str], claude_beta: list[dict]) -> dict[str, dict]:
     claude, codex = [], []
     for name in names:
         base = plugins_dir / name
@@ -82,6 +84,7 @@ def catalogs(plugins_dir: Path, names: list[str]) -> dict[str, dict]:
             codex.append({'name': name, 'source': {'source': 'local', 'path': rel},
                           'policy': {'installation': 'AVAILABLE', 'authentication': 'ON_INSTALL'},
                           'category': m.get('interface', {}).get('category', 'Developer Tools')})
+    claude.extend(claude_beta)
     return {
         '.claude-plugin/marketplace.json': {
             'name': MARKETPLACE, 'description': f"{OWNER}'s plugins for Claude.",
@@ -94,11 +97,16 @@ def catalogs(plugins_dir: Path, names: list[str]) -> dict[str, dict]:
 def build(root: Path, sources: dict) -> None:
     """Build plugins/ and both catalogs under root."""
     names = [p['name'] for p in sources['plugins']]
-    if len(set(names)) != len(names):
+    claude_beta = sources.get('claudeBeta', [])
+    if not isinstance(claude_beta, list) or not all(
+            isinstance(entry, dict) and is_remote_claude_beta(entry) for entry in claude_beta):
+        raise ValueError('claudeBeta entries must be opt-in GitHub beta listings with an explicit ref')
+    all_names = names + [entry['name'] for entry in claude_beta]
+    if len(set(all_names)) != len(all_names):
         raise ValueError('Duplicate plugin names in sources.json')
     for entry in sources['plugins']:
         vendor(entry, root / 'plugins' / entry['name'])
-    for rel, data in catalogs(root / 'plugins', names).items():
+    for rel, data in catalogs(root / 'plugins', names, claude_beta).items():
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
 
