@@ -67,7 +67,9 @@ class RemoteBetaTest(unittest.TestCase):
         self.assertIn('plugin.json missing', self.check()[0])
 
     def test_sync_generates_only_the_claude_beta_listing(self):
-        build(self.root, {'plugins': [], 'claudeBeta': [self.beta]})
+        sources = {'plugins': [], 'claudeBeta': [self.beta]}
+        (self.root / 'sources.json').write_text(json.dumps(sources), encoding='utf-8')
+        build(self.root, sources)
         claude = json.loads((self.root / '.claude-plugin/marketplace.json').read_text())
         codex = json.loads((self.root / '.agents/plugins/marketplace.json').read_text())
         self.assertEqual(claude['plugins'], [self.beta])
