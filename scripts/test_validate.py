@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
+from sync import build
 from validate import validate
 
 
@@ -64,3 +65,12 @@ class RemoteBetaTest(unittest.TestCase):
     def test_local_entries_still_need_manifest(self):
         self.claude['plugins'] = [{'name': 'stable', 'source': './plugins/stable'}]
         self.assertIn('plugin.json missing', self.check()[0])
+
+    def test_sync_generates_only_the_claude_beta_listing(self):
+        build(self.root, {'plugins': [], 'claudeBeta': [self.beta]})
+        claude = json.loads((self.root / '.claude-plugin/marketplace.json').read_text())
+        codex = json.loads((self.root / '.agents/plugins/marketplace.json').read_text())
+        self.assertEqual(claude['plugins'], [self.beta])
+        self.assertEqual(codex['plugins'], [])
+        self.assertFalse((self.root / 'plugins').exists())
+        self.assertEqual(validate(self.root), [])
