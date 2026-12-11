@@ -7,6 +7,32 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 
 
+
+def is_remote_claude_beta(entry: dict) -> bool:
+    """Allow only explicitly opt-in beta listings backed by a GitHub ref."""
+    name, src = entry.get('name'), entry.get('source')
+    if not isinstance(name, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*-beta', name):
+        return False
+    if entry.get('defaultEnabled') is not False or not isinstance(src, dict):
+        return False
+    if set(src) != {'source', 'repo', 'ref'} or src['source'] != 'github':
+        return False
+    repo, ref = src['repo'], src['ref']
+    return (
+        isinstance(repo, str)
+        and re.fullmatch(r'[A-Za-z0-9-]+/[A-Za-z0-9_.-]+', repo) is not None
+        and repo.split('/')[1] not in {'.', '..'}
+        and isinstance(ref, str)
+        and ref != 'HEAD'
+        and '..' not in ref
+        and all(
+            re.fullmatch(r'[A-Za-z0-9_-][A-Za-z0-9._-]*', part) is not None
+            and not part.endswith(('.', '.lock'))
+            for part in ref.split('/')
+        )
+    )
+
+
 def validate(root: Path) -> list[str]:
     errors = []
     try:
@@ -26,6 +52,8 @@ def validate(root: Path) -> list[str]:
             ('codex', codex, lambda e: (e.get('source') or {}).get('path'))):
         for entry in catalog.get('plugins', []):
             name, src = entry.get('name'), source_of(entry)
+            if host == 'claude' and is_remote_claude_beta(entry):
+                continue
             if src != f'./plugins/{name}':
                 errors.append(f'{host} catalog: {name} source must be ./plugins/{name}')
                 continue
