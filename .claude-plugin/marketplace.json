@@ -17,7 +17,7 @@
       "source": {
         "source": "github",
         "repo": "tarrgor/sdd-workflow-skills",
-        "ref": "issue/16-mdbase-knowledge-bridge"
+        "ref": "develop"
       },
       "description": "Opt-in SDD Workflow preview: MDBase knowledge bridge.",
       "defaultEnabled": false
