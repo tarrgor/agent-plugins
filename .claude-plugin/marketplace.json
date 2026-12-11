@@ -10,6 +10,17 @@
       "source": "./plugins/sdd-workflow",
       "description": "Spec-driven development workflow: kick off a spec, break it into GitHub issues, implement, review, merge, and run project meetings.",
       "version": "1.0.0-pre7"
+    },
+    {
+      "name": "sdd-workflow-beta",
+      "displayName": "SDD Workflow Beta",
+      "source": {
+        "source": "github",
+        "repo": "tarrgor/sdd-workflow-skills",
+        "ref": "issue/16-mdbase-knowledge-bridge"
+      },
+      "description": "Opt-in SDD Workflow preview: MDBase knowledge bridge.",
+      "defaultEnabled": false
     }
   ]
 }
